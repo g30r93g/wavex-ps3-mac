@@ -11,17 +11,26 @@ final class WaveMetalView: MTKView, MTKViewDelegate {
 
     init(frame: CGRect, device: MTLDevice, model: SceneModel) throws {
         self.model = model
-        self.renderer = try WaveRenderer(device: device, pixelFormat: .bgra8Unorm, sampleCount: 4)
+        // The wave is soft gradients and glow: 1 px per point without MSAA looks the same once the
+        // compositor upscales it, and costs ~16x fewer samples than Retina with 4x MSAA.
+        self.renderer = try WaveRenderer(device: device, pixelFormat: .bgra8Unorm, sampleCount: 1)
         super.init(frame: frame, device: device)
         colorPixelFormat = .bgra8Unorm
-        sampleCount = 4
+        sampleCount = 1
         framebufferOnly = true
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         isPaused = false
         enableSetNeedsDisplay = false
-        autoResizeDrawable = true
+        autoResizeDrawable = false
+        drawableSize = frame.size
         layer?.isOpaque = true
+        layer?.magnificationFilter = .linear
         delegate = self
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        drawableSize = newSize
     }
 
     @available(*, unavailable)
@@ -135,6 +144,11 @@ final class WallpaperController {
         tokens.append(ws.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.screensAsleep = false; self?.updateRunning()
         })
+        for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification] {
+            tokens.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.updateRunning()
+            })
+        }
         tokens.append(nc.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main) { [weak self] note in
             guard let w = note.object as? DesktopWindow else { return }
             self?.updateRunning(window: w)
@@ -142,7 +156,10 @@ final class WallpaperController {
     }
 
     func rebuild() {
-        for w in windows { w.orderOut(nil) }
+        for w in windows {
+            w.setRendering(false)
+            w.close()
+        }
         windows.removeAll()
         for screen in NSScreen.screens {
             do {
@@ -161,7 +178,9 @@ final class WallpaperController {
     }
 
     func updateRunning(window: DesktopWindow? = nil) {
-        let globallyOff = model.paused || locked || screensAsleep || screensaverRunning
+        let info = ProcessInfo.processInfo
+        let constrained = info.isLowPowerModeEnabled || info.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        let globallyOff = model.paused || locked || screensAsleep || screensaverRunning || constrained
         for w in windows where window == nil || w === window {
             let visible = w.occlusionState.contains(.visible)
             w.setRendering(!globallyOff && visible)

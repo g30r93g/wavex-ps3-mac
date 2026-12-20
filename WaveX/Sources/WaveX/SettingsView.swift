@@ -50,7 +50,7 @@ struct SettingsView: View {
                     Text("30 fps").tag(30)
                 }
                 Toggle("Pause wallpaper", isOn: $model.paused)
-                Text("Rendering also pauses automatically while the screen is locked, asleep, or covered.")
+                Text("Rendering also pauses automatically while the screen is locked, asleep or covered, in Low Power Mode, and when the Mac runs hot.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 

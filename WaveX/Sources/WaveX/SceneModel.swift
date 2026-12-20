@@ -36,7 +36,7 @@ final class SceneModel: ObservableObject {
         wave = Self.load("waveParams") ?? WaveParams()
         particles = Self.load("particleParams") ?? ParticleParams()
         // Default to 60 fps: indistinguishable for a slow wave, and much easier on the battery than 120.
-        fpsLimit = UserDefaults.standard.object(forKey: "fpsLimit") == nil ? 60 : UserDefaults.standard.integer(forKey: "fpsLimit")
+        fpsLimit = UserDefaults.standard.object(forKey: "fpsLimit") == nil ? 30 : UserDefaults.standard.integer(forKey: "fpsLimit")
         launchAtLogin = SMAppService.mainApp.status == .enabled
         loading = false
     }
