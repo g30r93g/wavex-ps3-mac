@@ -11,8 +11,7 @@ final class WaveMetalView: MTKView, MTKViewDelegate {
 
     init(frame: CGRect, device: MTLDevice, model: SceneModel) throws {
         self.model = model
-        // The wave is soft gradients and glow: 1 px per point without MSAA looks the same once the
-        // compositor upscales it, and costs ~16x fewer samples than Retina with 4x MSAA.
+        // At Retina density 4x MSAA adds little to soft gradients and glow, and costs 4x the samples.
         self.renderer = try WaveRenderer(device: device, pixelFormat: .bgra8Unorm, sampleCount: 1)
         super.init(frame: frame, device: device)
         colorPixelFormat = .bgra8Unorm
@@ -21,16 +20,9 @@ final class WaveMetalView: MTKView, MTKViewDelegate {
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         isPaused = false
         enableSetNeedsDisplay = false
-        autoResizeDrawable = false
-        drawableSize = frame.size
+        autoResizeDrawable = true
         layer?.isOpaque = true
-        layer?.magnificationFilter = .linear
         delegate = self
-    }
-
-    override func setFrameSize(_ newSize: NSSize) {
-        super.setFrameSize(newSize)
-        drawableSize = newSize
     }
 
     @available(*, unavailable)
