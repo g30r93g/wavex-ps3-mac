@@ -11,11 +11,10 @@ final class WaveMetalView: MTKView, MTKViewDelegate {
 
     init(frame: CGRect, device: MTLDevice, model: SceneModel) throws {
         self.model = model
-        // At Retina density 4x MSAA adds little to soft gradients and glow, and costs 4x the samples.
-        self.renderer = try WaveRenderer(device: device, pixelFormat: .bgra8Unorm, sampleCount: 1)
+        self.renderer = try WaveRenderer(device: device, pixelFormat: .bgra8Unorm, sampleCount: 4)
         super.init(frame: frame, device: device)
         colorPixelFormat = .bgra8Unorm
-        sampleCount = 1
+        sampleCount = 4
         framebufferOnly = true
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         isPaused = false
